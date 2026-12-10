@@ -8,6 +8,7 @@ import { inspectionRange, inspectTransitions } from './screening/coverage.js';
 import { MAX_MARK_FILE, packMarks } from './index/marks.js';
 import { locateFrame,prepareScreening } from './screening/plan.js';
 import { briefOpening,checkRehearsal,compareRooms } from './screening/rehearsal.js';
+import { traceBetweenEditions } from './screening/trace.js';
 import { MAX_BOOK,freezeOpening,openBook } from './archive/session.js';
 import { fileBytes,jsonFile,safeWrite } from './archive/files.js';
 
@@ -25,6 +26,7 @@ const commands = [
   'range BOOK FIRST LAST SEEK_LIMIT',
   'changes BOOK CONTEXT_FRAMES',
   'load-list ORDER ROOM MINUTE SPOOL…',
+  'trace SELECTION TARGET_EDITION SPOOL…',
 ];
 
 function integer(raw: string | undefined, max: number, label: string): number {
@@ -74,6 +76,12 @@ export async function execute(command: string | undefined, args: string[]): Prom
   if (command === 'audit-run') {
     count(args,2);
     return auditRun(await fileBytes(args[0]!,MAX_BOOK),await fileBytes(args[1]!,MAX_MARK_FILE));
+  }
+  if (command === 'trace') {
+    expect(args.length >= 3,'input','wrong number of arguments');
+    const selection = await jsonFile(argument(args,0,'selection list'));
+    const target = argument(args,1,'target edition');
+    return traceBetweenEditions(await spools(args.slice(2)),selection,target);
   }
   if (command === 'changes') {
     count(args,2);
